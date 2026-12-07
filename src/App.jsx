@@ -1236,7 +1236,7 @@ export default function App() {
       }
 
       const parsed = [];
-      let colMap = { name: 1, ceo: 2, phone: 3, address: 4 };
+      let colMap = { name: 6, ceo: -1, phone: 5, address: 7 };
       let headerRowIndex = -1;
 
       for (let i = 0; i < Math.min(5, rows.length); i++) {
@@ -1259,9 +1259,9 @@ export default function App() {
           );
           colMap = {
             name: nameIdx,
-            ceo: ceoIdx !== -1 ? ceoIdx : nameIdx + 1,
-            phone: phoneIdx !== -1 ? phoneIdx : nameIdx + 2,
-            address: addrIdx !== -1 ? addrIdx : nameIdx + 3,
+            ceo: ceoIdx !== -1 ? ceoIdx : -1,
+            phone: phoneIdx !== -1 ? phoneIdx : 5,
+            address: addrIdx !== -1 ? addrIdx : 7,
           };
           break;
         }
@@ -1270,7 +1270,7 @@ export default function App() {
       rows.forEach((row, idx) => {
         if (!Array.isArray(row) || row.length === 0 || idx <= headerRowIndex) return;
         const companyName = String(row[colMap.name] ?? '').trim();
-        const ceoName = String(row[colMap.ceo] ?? '').trim();
+        const ceoName = colMap.ceo >= 0 ? String(row[colMap.ceo] ?? '').trim() : '';
         const phone = String(row[colMap.phone] ?? '').trim();
         const address = String(row[colMap.address] ?? '').trim();
 

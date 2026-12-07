@@ -412,7 +412,7 @@ NOTIFY pgrst, 'reload schema';`}
                 엑셀 파일(.xlsx, .xls, .csv)을 선택해 주세요
               </div>
               <p className="text-[11px] text-slate-500">
-                열 구성: <strong>[A열: 순서] · [B열: 업체명] · [C열: 대표자] · [D열: 전화번호] · [E열: 주소]</strong>
+                열 구성: <strong>[F열: 전화번호] · [G열: 업체명] · [H열: 주소]</strong>
                 <br />
                 기존에 등록된 업체명과 중복되는 행은 자동으로 제외되고 신규 업체만 추가됩니다.
               </p>
