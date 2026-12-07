@@ -1231,7 +1231,15 @@ export default function App() {
         rows.length === 0 &&
         (lowerName.endsWith('.csv') || lowerName.endsWith('.txt') || lowerName.endsWith('.xls'))
       ) {
-        const text = await file.text();
+        const buffer = await file.arrayBuffer();
+        let text = new TextDecoder('utf-8').decode(buffer);
+        if (text.includes('\uFFFD')) {
+          try {
+            text = new TextDecoder('euc-kr').decode(buffer);
+          } catch {
+            // euc-kr 미지원 환경 무시
+          }
+        }
         if (text.includes('<tr') || text.includes('<TR')) {
           const doc = new DOMParser().parseFromString(text, 'text/html');
           const trs = Array.from(doc.querySelectorAll('tr'));
