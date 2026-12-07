@@ -1244,7 +1244,11 @@ export default function App() {
         if (!Array.isArray(r)) continue;
         const cells = r.map((c) => String(c ?? '').trim());
         const nameIdx = cells.findIndex(
-          (c) => c.includes('업체') || c.includes('상호') || c.includes('거래처')
+          (c) =>
+            c.includes('업체') ||
+            c.includes('상호') ||
+            c.includes('거래처') ||
+            c.includes('수하인명')
         );
         if (nameIdx !== -1) {
           headerRowIndex = i;
@@ -1252,7 +1256,12 @@ export default function App() {
             (c) => c.includes('대표') || c.includes('담당') || c.includes('성명')
           );
           const phoneIdx = cells.findIndex(
-            (c) => c.includes('전화') || c.includes('연락') || c.includes('휴대폰')
+            (c) =>
+              c.includes('전화') ||
+              c.includes('연락') ||
+              c.includes('휴대폰') ||
+              c.includes('전화번호') ||
+              c.includes('핸드폰번호')
           );
           const addrIdx = cells.findIndex(
             (c) => c.includes('주소') || c.includes('소재지')
@@ -1278,7 +1287,10 @@ export default function App() {
           !companyName ||
           companyName.includes('발주처') ||
           companyName === '업체명' ||
-          companyName === '상호'
+          companyName === '상호' ||
+          companyName === '수하인명' ||
+          companyName === '주소' ||
+          companyName === '품목명'
         ) {
           return;
         }
