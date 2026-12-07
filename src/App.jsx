@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import * as XLSX from 'xlsx';
 import { APP_VERSION } from './constants/version';
 import {
   Anchor,
@@ -1222,14 +1223,27 @@ export default function App() {
       const lowerName = file.name.toLowerCase();
       let rows = [];
 
-      if (lowerName.endsWith('.xlsx')) {
+      if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
         const buffer = await file.arrayBuffer();
-        rows = await parseXlsxNatively(buffer);
+        try {
+          const wb = XLSX.read(buffer, { type: 'array' });
+          const firstSheet = wb.SheetNames[0];
+          if (firstSheet) {
+            rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], {
+              header: 1,
+              defval: '',
+            });
+          }
+        } catch {
+          if (lowerName.endsWith('.xlsx')) {
+            rows = await parseXlsxNatively(buffer);
+          }
+        }
       }
 
       if (
         rows.length === 0 &&
-        (lowerName.endsWith('.csv') || lowerName.endsWith('.txt') || lowerName.endsWith('.xls'))
+        (lowerName.endsWith('.csv') || lowerName.endsWith('.txt'))
       ) {
         const buffer = await file.arrayBuffer();
         let text = new TextDecoder('utf-8').decode(buffer);
@@ -1240,27 +1254,11 @@ export default function App() {
             // euc-kr 미지원 환경 무시
           }
         }
-        if (text.includes('<tr') || text.includes('<TR')) {
-          const doc = new DOMParser().parseFromString(text, 'text/html');
-          const trs = Array.from(doc.querySelectorAll('tr'));
-          rows = trs.map((tr) =>
-            Array.from(tr.querySelectorAll('th, td')).map((cell) =>
-              (cell.textContent || '').trim()
-            )
-          );
-        } else if (!text.startsWith('\u00D0\u00CF\u0011\u00E0')) {
-          const delimiter = text.includes('\t') ? '\t' : ',';
-          rows = text
-            .split(/\r?\n/)
-            .filter((line) => line.trim() !== '')
-            .map((line) => line.split(delimiter).map((c) => c.trim()));
-        }
-      }
-
-      if (rows.length === 0 && lowerName.endsWith('.xls')) {
-        showToast('구버전(.xls) 파일은 읽을 수 없습니다. 엑셀에서 [.xlsx] 또는 [.csv]로 저장 후 올려주세요.');
-        if (fileInputRef.current) fileInputRef.current.value = '';
-        return;
+        const delimiter = text.includes('\t') ? '\t' : ',';
+        rows = text
+          .split(/\r?\n/)
+          .filter((line) => line.trim() !== '')
+          .map((line) => line.split(delimiter).map((c) => c.trim()));
       }
 
       const parsed = [];
@@ -1271,7 +1269,7 @@ export default function App() {
         const r = rows[i];
         if (!Array.isArray(r)) continue;
         const cells = r.map((c) => String(c ?? '').trim());
-        const nameIdx = cells.findIndex(
+        const nameIdx = cells.findLastIndex(
           (c) =>
             c.includes('업체') ||
             c.includes('상호') ||
@@ -1296,7 +1294,7 @@ export default function App() {
                 c.includes('핸드폰번호')
             );
           }
-          const addrIdx = cells.findIndex(
+          const addrIdx = cells.findLastIndex(
             (c) => c.includes('주소') || c.includes('소재지')
           );
           colMap = {
