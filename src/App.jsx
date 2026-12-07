@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { APP_VERSION } from './constants/version';
 import {
   Anchor,
   Cloud,
@@ -1226,20 +1227,39 @@ export default function App() {
         rows = await parseXlsxNatively(buffer);
       }
 
-      if (rows.length === 0 && (lowerName.endsWith('.csv') || lowerName.endsWith('.txt'))) {
+      if (
+        rows.length === 0 &&
+        (lowerName.endsWith('.csv') || lowerName.endsWith('.txt') || lowerName.endsWith('.xls'))
+      ) {
         const text = await file.text();
-        const delimiter = text.includes('\t') ? '\t' : ',';
-        rows = text
-          .split(/\r?\n/)
-          .filter((line) => line.trim() !== '')
-          .map((line) => line.split(delimiter).map((c) => c.trim()));
+        if (text.includes('<tr') || text.includes('<TR')) {
+          const doc = new DOMParser().parseFromString(text, 'text/html');
+          const trs = Array.from(doc.querySelectorAll('tr'));
+          rows = trs.map((tr) =>
+            Array.from(tr.querySelectorAll('th, td')).map((cell) =>
+              (cell.textContent || '').trim()
+            )
+          );
+        } else if (!text.startsWith('\u00D0\u00CF\u0011\u00E0')) {
+          const delimiter = text.includes('\t') ? '\t' : ',';
+          rows = text
+            .split(/\r?\n/)
+            .filter((line) => line.trim() !== '')
+            .map((line) => line.split(delimiter).map((c) => c.trim()));
+        }
+      }
+
+      if (rows.length === 0 && lowerName.endsWith('.xls')) {
+        showToast('구버전(.xls) 파일은 읽을 수 없습니다. 엑셀에서 [.xlsx] 또는 [.csv]로 저장 후 올려주세요.');
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
       }
 
       const parsed = [];
       let colMap = { name: 6, ceo: -1, phone: 5, address: 7 };
       let headerRowIndex = -1;
 
-      for (let i = 0; i < Math.min(5, rows.length); i++) {
+      for (let i = 0; i < Math.min(15, rows.length); i++) {
         const r = rows[i];
         if (!Array.isArray(r)) continue;
         const cells = r.map((c) => String(c ?? '').trim());
@@ -1255,14 +1275,19 @@ export default function App() {
           const ceoIdx = cells.findIndex(
             (c) => c.includes('대표') || c.includes('담당') || c.includes('성명')
           );
-          const phoneIdx = cells.findIndex(
-            (c) =>
-              c.includes('전화') ||
-              c.includes('연락') ||
-              c.includes('휴대폰') ||
-              c.includes('전화번호') ||
-              c.includes('핸드폰번호')
+          let phoneIdx = cells.findIndex(
+            (c) => c.includes('수하인핸드폰') || c.includes('수하인전화') || c.includes('핸드폰')
           );
+          if (phoneIdx === -1) {
+            phoneIdx = cells.findIndex(
+              (c) =>
+                c.includes('전화') ||
+                c.includes('연락') ||
+                c.includes('휴대폰') ||
+                c.includes('전화번호') ||
+                c.includes('핸드폰번호')
+            );
+          }
           const addrIdx = cells.findIndex(
             (c) => c.includes('주소') || c.includes('소재지')
           );
@@ -1639,7 +1664,7 @@ export default function App() {
                   수산물 종합 유통·시세 대시보드
                 </h1>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                  v3.5 · 공식 위판시세 · 매입 인사이트
+                  v{APP_VERSION} · 공식 위판시세 · 매입 인사이트
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-500">
