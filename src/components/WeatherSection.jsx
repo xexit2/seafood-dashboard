@@ -148,7 +148,12 @@ export default function WeatherSection({
 
   if (!currentWeather) return null;
 
-  const windyEmbedUrl = `https://embed.windy.com/embed2.html?lat=${currentWeather.lat}&lon=${currentWeather.lon}&detailLat=${currentWeather.lat}&detailLon=${currentWeather.lon}&width=650&height=450&zoom=${currentWeather.zoom}&level=surface&overlay=${windyOverlay}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=m%2Fs&metricTemp=%C2%B0C&radarRange=-1`;
+  const isMobileViewport =
+    typeof window !== 'undefined' && window.innerWidth < 640;
+  const embedWidth = isMobileViewport ? 360 : 650;
+  const embedHeight = isMobileViewport ? 300 : 450;
+
+  const windyEmbedUrl = `https://embed.windy.com/embed2.html?lat=${currentWeather.lat}&lon=${currentWeather.lon}&detailLat=${currentWeather.lat}&detailLon=${currentWeather.lon}&width=${embedWidth}&height=${embedHeight}&zoom=${currentWeather.zoom}&level=surface&overlay=${windyOverlay}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=m%2Fs&metricTemp=%C2%B0C&radarRange=-1`;
 
   return (
     <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
