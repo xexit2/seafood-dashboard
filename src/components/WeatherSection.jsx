@@ -70,10 +70,12 @@ export default function WeatherSection({
           try {
             const [forecastRes, marineRes] = await Promise.all([
               fetch(
-                `https://api.open-meteo.com/v1/forecast?latitude=${item.lat}&longitude=${item.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul`
+                `https://api.open-meteo.com/v1/forecast?latitude=${item.lat}&longitude=${item.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul`,
+                { cache: 'no-store' }
               ),
               fetch(
-                `https://marine-api.open-meteo.com/v1/marine?latitude=${item.lat}&longitude=${item.lon}&current=wave_height,sea_surface_temperature&timezone=Asia%2FSeoul`
+                `https://marine-api.open-meteo.com/v1/marine?latitude=${item.lat}&longitude=${item.lon}&current=wave_height,sea_surface_temperature&timezone=Asia%2FSeoul`,
+                { cache: 'no-store' }
               ),
             ]);
 
