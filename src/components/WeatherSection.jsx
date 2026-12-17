@@ -85,10 +85,13 @@ export default function WeatherSection({
           </div>
 
           <iframe
+            key={windyEmbedUrl}
             title={`Windy 해상 기상 - ${currentWeather.name}`}
             src={windyEmbedUrl}
             className="w-full h-full min-h-[300px] sm:min-h-[340px] border-0"
-            loading="lazy"
+            loading="eager"
+            referrerPolicy="origin"
+            allow="geolocation"
           />
         </div>
 
