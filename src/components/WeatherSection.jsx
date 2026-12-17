@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Waves,
   Layers,
@@ -8,8 +8,38 @@ import {
   Wind,
   Compass,
   ExternalLink,
+  RefreshCw,
 } from './Icons';
 import { INITIAL_WEATHER_DATA } from '../constants/initialData';
+
+function degToKoreanWindDir(deg) {
+  if (deg === null || deg === undefined || Number.isNaN(Number(deg))) return '북서풍';
+  const dirs = ['북풍', '북동풍', '동풍', '남동풍', '남풍', '남서풍', '서풍', '북서풍'];
+  const idx = Math.round(((Number(deg) % 360) / 45)) % 8;
+  return dirs[idx];
+}
+
+function evaluateSeaStatus(windSpeed, waveHeight) {
+  if (windSpeed >= 11 || waveHeight >= 2.5) {
+    return {
+      status: '풍랑 주의',
+      statusType: 'warning',
+      summary: `현재 풍속 ${windSpeed}m/s, 파고 ${waveHeight}m로 강풍 및 높은 파도가 관측되어 소형 어선 출항에 주의가 필요합니다.`,
+    };
+  }
+  if (windSpeed >= 8 || waveHeight >= 1.8) {
+    return {
+      status: '일부 주의',
+      statusType: 'caution',
+      summary: `현재 풍속 ${windSpeed}m/s, 파고 ${waveHeight}m로 먼바다 너울이 다소 있어 조업 시 기상 확인이 필요합니다.`,
+    };
+  }
+  return {
+    status: '조업 원활',
+    statusType: 'good',
+    summary: `현재 풍속 ${windSpeed}m/s, 파고 ${waveHeight}m로 해상이 비교적 잔잔하여 어선 입출항 및 조업이 원활합니다.`,
+  };
+}
 
 export default function WeatherSection({
   weatherMap,
@@ -19,8 +49,96 @@ export default function WeatherSection({
   windyOverlay = 'wind',
   setWindyOverlay,
 }) {
-  const safeWeatherMap =
+  const baseWeatherMap =
     weatherMap || weatherData || INITIAL_WEATHER_DATA || {};
+  const [liveWeatherMap, setLiveWeatherMap] = useState(baseWeatherMap);
+  const [isRefreshingWeather, setIsRefreshingWeather] = useState(false);
+
+  const fetchLiveMarineWeather = useCallback(async () => {
+    const entries = Object.entries(baseWeatherMap);
+    if (entries.length === 0) return;
+
+    setIsRefreshingWeather(true);
+    try {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const updatedLabel = `실시간 ${hh}:${mm} 기준`;
+
+      const updatedEntries = await Promise.all(
+        entries.map(async ([key, item]) => {
+          try {
+            const [forecastRes, marineRes] = await Promise.all([
+              fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${item.lat}&longitude=${item.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul`
+              ),
+              fetch(
+                `https://marine-api.open-meteo.com/v1/marine?latitude=${item.lat}&longitude=${item.lon}&current=wave_height,sea_surface_temperature&timezone=Asia%2FSeoul`
+              ),
+            ]);
+
+            const forecastJson = forecastRes.ok ? await forecastRes.json() : null;
+            const marineJson = marineRes.ok ? await marineRes.json() : null;
+
+            const curF = forecastJson?.current;
+            const curM = marineJson?.current;
+
+            const airTemp =
+              curF?.temperature_2m !== undefined
+                ? Number(Number(curF.temperature_2m).toFixed(1))
+                : item.airTemp;
+            const windSpeed =
+              curF?.wind_speed_10m !== undefined
+                ? Number(Number(curF.wind_speed_10m).toFixed(1))
+                : item.windSpeed;
+            const windDir =
+              curF?.wind_direction_10m !== undefined
+                ? degToKoreanWindDir(curF.wind_direction_10m)
+                : item.windDir;
+            const waveHeight =
+              curM?.wave_height !== undefined && curM?.wave_height !== null
+                ? Number(Number(curM.wave_height).toFixed(1))
+                : item.waveHeight;
+            const waterTemp =
+              curM?.sea_surface_temperature !== undefined &&
+              curM?.sea_surface_temperature !== null
+                ? Number(Number(curM.sea_surface_temperature).toFixed(1))
+                : item.waterTemp;
+
+            const evaluated = evaluateSeaStatus(windSpeed, waveHeight);
+
+            return [
+              key,
+              {
+                ...item,
+                airTemp,
+                waterTemp,
+                windSpeed,
+                windDir,
+                waveHeight,
+                status: evaluated.status,
+                statusType: evaluated.statusType,
+                summary: evaluated.summary,
+                updatedAt: updatedLabel,
+              },
+            ];
+          } catch {
+            return [key, item];
+          }
+        })
+      );
+
+      setLiveWeatherMap(Object.fromEntries(updatedEntries));
+    } finally {
+      setIsRefreshingWeather(false);
+    }
+  }, [baseWeatherMap]);
+
+  useEffect(() => {
+    fetchLiveMarineWeather();
+  }, [fetchLiveMarineWeather]);
+
+  const safeWeatherMap = liveWeatherMap;
   const currentWeather =
     safeWeatherMap[selectedSea] ||
     safeWeatherMap.busan ||
@@ -38,9 +156,19 @@ export default function WeatherSection({
           <span className="font-bold text-sm sm:text-base">
             Windy.com 실시간 해상 기상 및 조업 여건
           </span>
-          <span className="text-xs text-sky-300 hidden sm:inline">
+          <span className="text-xs text-sky-300">
             ({currentWeather.updatedAt})
           </span>
+          <button
+            type="button"
+            onClick={fetchLiveMarineWeather}
+            disabled={isRefreshingWeather}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-sky-200 disabled:opacity-50 transition-colors cursor-pointer"
+            title="실시간 해상 기상 새로고침"
+          >
+            <RefreshCw className={`w-3 h-3 ${isRefreshingWeather ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{isRefreshingWeather ? '갱신중' : '새로고침'}</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5 bg-white/10 p-1 rounded-xl">
