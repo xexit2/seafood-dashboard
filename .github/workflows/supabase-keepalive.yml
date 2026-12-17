@@ -1,0 +1,23 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # 3일마다 오전 9시(KST, UTC 00:00)에 실행하여 7일 미사용 일시정지 방지
+    - cron: '0 0 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://xoprcktqaekcmkuhdehg.supabase.co/rest/v1/seafood_state?id=eq.main&select=id" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhvcHJja3RxYWVrY21rdWhkZWhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwMDc3NDUsImV4cCI6MjExMDU4Mzc0NX0.9Jw9TCCYNWYkx2ZtK-A45s2OVHOHEDDASqVV0zIzeM0" \
+            -H "Accept: application/json")
+          echo "Supabase HTTP status: $STATUS"
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            echo "Supabase ping failed with status $STATUS"
+            exit 1
+          fi
