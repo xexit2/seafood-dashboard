@@ -68,13 +68,14 @@ export default function WeatherSection({
       const updatedEntries = await Promise.all(
         entries.map(async ([key, item]) => {
           try {
+            const cacheBust = Date.now();
             const [forecastRes, marineRes] = await Promise.all([
               fetch(
-                `https://api.open-meteo.com/v1/forecast?latitude=${item.lat}&longitude=${item.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul`,
+                `https://api.open-meteo.com/v1/forecast?latitude=${item.lat}&longitude=${item.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul&_t=${cacheBust}`,
                 { cache: 'no-store' }
               ),
               fetch(
-                `https://marine-api.open-meteo.com/v1/marine?latitude=${item.lat}&longitude=${item.lon}&current=wave_height,sea_surface_temperature&timezone=Asia%2FSeoul`,
+                `https://marine-api.open-meteo.com/v1/marine?latitude=${item.lat}&longitude=${item.lon}&current=wave_height,sea_surface_temperature&timezone=Asia%2FSeoul&_t=${cacheBust}`,
                 { cache: 'no-store' }
               ),
             ]);
@@ -149,7 +150,10 @@ export default function WeatherSection({
   if (!currentWeather) return null;
 
   const isMobileViewport =
-    typeof window !== 'undefined' && window.innerWidth < 640;
+    typeof window !== 'undefined' &&
+    (window.innerWidth < 640 ||
+      (typeof navigator !== 'undefined' &&
+        /SamsungBrowser|Android|iPhone|iPad/i.test(navigator.userAgent)));
   const embedWidth = isMobileViewport ? 360 : 650;
   const embedHeight = isMobileViewport ? 300 : 450;
 
@@ -225,7 +229,7 @@ export default function WeatherSection({
             src={windyEmbedUrl}
             className="w-full h-full min-h-[300px] sm:min-h-[340px] border-0"
             loading="eager"
-            referrerPolicy="origin"
+            referrerPolicy="no-referrer-when-downgrade"
             allow="geolocation"
           />
         </div>
